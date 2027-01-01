@@ -53,7 +53,7 @@ def effective_link(content: TypeTextContent, href: str, base: str = None) -> Uni
         return content
     href = resolve_relative_link(base, href)
     if not isAbsoluteHttpLink(href):
-        return Text([Text(f'{content} ('), Code(href), Text(')')])
+        return Text([Text(content), Text(' ('), Code(href), Text(')')])
     return Link(content, href)
 
 
@@ -281,6 +281,10 @@ class Parser:
         if tag == 'u' or tag == 'ins':
             text = await self._parse_item(soup.children)
             return Underline(text) if text else None
+
+        if tag == 's' or tag == 'strike' or tag == 'del':
+            text = await self._parse_item(soup.children)
+            return Strike(text) if text else None
 
         if tag == 'h1':
             text = await self._parse_item(soup.children)

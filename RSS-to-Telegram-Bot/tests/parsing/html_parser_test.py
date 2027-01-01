@@ -22,6 +22,9 @@ def _media(parsed):
     ('a<hr>b', 'a\n\n----------------------\nb'),
     ('<b>x</b> <strong>y</strong> <i>i</i> <em>e</em> <u>u</u> <ins>n</ins>',
      '<b>x</b> <b>y</b> <i>i</i> <i>e</i> <u>u</u> <u>n</u>'),
+    ('<s>s</s> <strike>k</strike> <del>d</del>', '<s>s</s> <s>k</s> <s>d</s>'),
+    ('<del>$99</del> <b>$49</b>', '<s>$99</s> <b>$49</b>'),
+    ('<b>x <del>y</del></b><del></del>', '<b>x <s>y</s></b>'),
     ('<h1>T</h1>text', '<b><u>T</u></b>\ntext'),
     ('<h2>T</h2>text', '<b>T</b>\ntext'),
     ('<h3>T</h3>text', '<u>T</u>\ntext'),
@@ -38,6 +41,10 @@ def test_text_formatting(html, expected):
     ('<a href="https://other.example/">abs</a>', '<a href="https://other.example/">abs</a>'),
     # links Telegram can't open are shown next to the text instead
     ('<a href="mailto:x@y.z">mail</a>', 'mail (<code>mailto:x@y.z</code>)'),
+    # and the text keeps its formatting and special characters
+    ('<a href="mailto:x@y.z"><b>mail</b> us</a>', '<b>mail</b> us (<code>mailto:x@y.z</code>)'),
+    ('<a href="mailto:x@y.z">Q&amp;A &lt;team&gt;</a>', 'Q&amp;A &lt;team&gt; (<code>mailto:x@y.z</code>)'),
+    ('<q cite="urn:isbn:1"><i>q</i></q>', '“<i>q</i> (<code>urn:isbn:1</code>)”'),
     ('<a href="javascript:void(0)">js</a>', 'js'),
     # a link without a target or text is dropped
     ('<a href="">empty</a>', ''),
@@ -53,6 +60,11 @@ def test_links(html, expected):
     # a stray <li> still gets its own line
     ('<li>stray</li>', '<b>● </b>stray'),
     ('<ul><li> </li></ul>', ''),
+    ('<ul><li>  first  </li><li> second </li></ul>', '<b>● </b>first\n<b>● </b>second'),
+    ('<ol><li> <b>one</b> and <i>two</i> </li></ol>', '<b>1. </b><b>one</b> and <i>two</i>'),
+    ('<ul><li><b><i>  one </i></b> two </li></ul>', '<b>● </b><b><i>one </i></b> two'),
+    ('<ul><li><code>  x  </code></li></ul>', '<b>● </b><code>  x  </code>'),
+    ('<li><pre>  x</pre></li>', '<b>● </b><pre>  x</pre>'),
 ])
 def test_lists(html, expected):
     assert _parse(html).html == expected
@@ -74,6 +86,7 @@ def test_nested_lists_start_on_a_new_line(html, expected):
     ('<blockquote><p>q</p></blockquote>', '<blockquote>q</blockquote>'),
     ('<blockquote> </blockquote>', ''),
     ('<q>q</q>', '“q”'),
+    ('<q>  quoted text  </q>', '“quoted text”'),
     ('<q cite="https://c.example/">q</q>', '“<a href="https://c.example/">q</a>”'),
     ('<pre><code class="language-py">x = 1</code></pre>', '<pre><code class="language-py">x = 1</code></pre>'),
     # a language-* class is the code language, whatever other classes come with it
